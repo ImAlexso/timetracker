@@ -18,6 +18,54 @@ def get_driver(driver_id):
     return db.session.get(Driver, driver_id)
 
 
+def get_project_by_code(code):
+    return Project.query.filter_by(code=code).first()
+
+
+def get_category_by_name(name):
+    return CostCategory.query.filter_by(name=name).first()
+
+
+def get_subcategory_by_category_and_name(category_id, name):
+    return CostSubcategory.query.filter_by(
+        category_id=category_id,
+        name=name,
+    ).first()
+
+
+def get_driver_by_subcategory_and_tag(subcategory_id, tag):
+    return Driver.query.filter_by(
+        subcategory_id=subcategory_id,
+        tag=tag,
+    ).first()
+
+
+def list_projects():
+    return Project.query.order_by(Project.code.asc()).all()
+
+
+def list_categories():
+    return CostCategory.query.order_by(CostCategory.name.asc()).all()
+
+
+def list_subcategories():
+    return (
+        CostSubcategory.query
+        .join(CostCategory)
+        .order_by(CostCategory.name.asc(), CostSubcategory.name.asc())
+        .all()
+    )
+
+
+def list_drivers():
+    return (
+        Driver.query
+        .join(CostSubcategory)
+        .order_by(CostSubcategory.name.asc(), Driver.tag.asc())
+        .all()
+    )
+
+
 def list_active_projects():
     return Project.query.filter_by(active=True).order_by(Project.code.asc()).all()
 
@@ -32,3 +80,9 @@ def list_active_subcategories():
 
 def list_active_drivers():
     return Driver.query.filter_by(active=True).order_by(Driver.tag.asc()).all()
+
+
+def save(entity):
+    db.session.add(entity)
+    db.session.commit()
+    return entity

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="section-title mb-3">Catálogos</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="page-card p-4">
+            <h4>Nuevo proyecto</h4>
+            <form method="post" action="{{ url_for('catalogs.create_project_route') }}">
+                <input class="form-control mb-2" name="code" placeholder="Código" required>
+                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+                <select class="form-select mb-2" name="project_type" required>
+                    <option value="">Tipo</option>
+                    <option value="internal">Internal</option>
+                    <option value="finalista">Finalista</option>
+                </select>
+                <button class="btn btn-primary">Crear proyecto</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="page-card p-4">
+            <h4>Nueva categoría</h4>
+            <form method="post" action="{{ url_for('catalogs.create_category_route') }}">
+                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+                <button class="btn btn-primary">Crear categoría</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="page-card p-4">
+            <h4>Nueva subcategoría</h4>
+            <form method="post" action="{{ url_for('catalogs.create_subcategory_route') }}">
+                <select class="form-select mb-2" name="category_id" required>
+                    <option value="">Categoría padre</option>
+                    {% for category in active_categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+                <button class="btn btn-primary">Crear subcategoría</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="page-card p-4">
+            <h4>Nuevo driver</h4>
+            <form method="post" action="{{ url_for('catalogs.create_driver_route') }}">
+                <select class="form-select mb-2" name="subcategory_id" required>
+                    <option value="">Subcategoría</option>
+                    {% for subcategory in active_subcategories %}
+                        <option value="{{ subcategory.id }}">
+                            {{ subcategory.category.name }} / {{ subcategory.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+                <input class="form-control mb-2" name="tag" placeholder="Tag" required>
+                <button class="btn btn-primary">Crear driver</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="page-card p-4 mb-4">
+    <h4>Proyectos</h4>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for project in projects %}
+                <tr>
+                    <td>{{ project.code }}</td>
+                    <td>{{ project.name }}</td>
+                    <td>{{ project.project_type }}</td>
+                    <td>{{ "Sí" if project.active else "No" }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">Sin proyectos.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="page-card p-4 mb-4">
+    <h4>Categorías</h4>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for category in categories %}
+                <tr>
+                    <td>{{ category.name }}</td>
+                    <td>{{ "Sí" if category.active else "No" }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="2">Sin categorías.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="page-card p-4 mb-4">
+    <h4>Subcategorías</h4>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Categoría</th>
+                <th>Subcategoría</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for subcategory in subcategories %}
+                <tr>
+                    <td>{{ subcategory.category.name }}</td>
+                    <td>{{ subcategory.name }}</td>
+                    <td>{{ "Sí" if subcategory.active else "No" }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3">Sin subcategorías.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="page-card p-4">
+    <h4>Drivers</h4>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Subcategoría</th>
+                <th>Tag</th>
+                <th>Nombre</th>
+                <th>Activo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for driver in drivers %}
+                <tr>
+                    <td>{{ driver.subcategory.name }}</td>
+                    <td>{{ driver.tag }}</td>
+                    <td>{{ driver.name }}</td>
+                    <td>{{ "Sí" if driver.active else "No" }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">Sin drivers.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
