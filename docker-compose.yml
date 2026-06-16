@@ -1,0 +1,22 @@
+services:
+  db:
+    image: mariadb:11.4
+    container_name: timetracker-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: root_password
+      MARIADB_DATABASE: timetracker
+      MARIADB_USER: timetracker_user
+      MARIADB_PASSWORD: timetracker_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - timetracker-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  timetracker-db-data:
