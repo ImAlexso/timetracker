@@ -132,8 +132,12 @@
                     <option value="">Selecciona categoría</option>
                     {% for category in categories %}
                         {% set selected_id = form_data.get('category_id') if form_data else entry.category_id|string if entry else '' %}
-                        <option value="{{ category.id }}" {% if selected_id|string == category.id|string %}selected{% endif %}>
-                            {{ category.project.code }} - {{ category.name }}
+                        <option
+                            value="{{ category.id }}"
+                            data-project-id="{{ category.project_id }}"
+                            {% if selected_id|string == category.id|string %}selected{% endif %}
+                        >
+                            {{ category.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -145,8 +149,12 @@
                     <option value="">Selecciona subcategoría</option>
                     {% for subcategory in subcategories %}
                         {% set selected_id = form_data.get('subcategory_id') if form_data else entry.subcategory_id|string if entry else '' %}
-                        <option value="{{ subcategory.id }}" {% if selected_id|string == subcategory.id|string %}selected{% endif %}>
-                            {{ subcategory.category.project.code }} - {{ subcategory.category.name }} / {{ subcategory.name }}
+                        <option
+                            value="{{ subcategory.id }}"
+                            data-category-id="{{ subcategory.category_id }}"
+                            {% if selected_id|string == subcategory.id|string %}selected{% endif %}
+                        >
+                            {{ subcategory.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -158,8 +166,12 @@
                     <option value="">Selecciona driver</option>
                     {% for driver in drivers %}
                         {% set selected_id = form_data.get('driver_id') if form_data else entry.driver_id|string if entry else '' %}
-                        <option value="{{ driver.id }}" {% if selected_id|string == driver.id|string %}selected{% endif %}>
-                            {{ driver.subcategory.category.project.code }} - {{ driver.subcategory.name }} / {{ driver.tag }} - {{ driver.name }}
+                        <option
+                            value="{{ driver.id }}"
+                            data-subcategory-id="{{ driver.subcategory_id }}"
+                            {% if selected_id|string == driver.id|string %}selected{% endif %}
+                        >
+                            {{ driver.tag }} - {{ driver.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -188,4 +200,58 @@
         </div>
     </form>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const projectSelect = document.getElementById("project_id");
+    const categorySelect = document.getElementById("category_id");
+    const subcategorySelect = document.getElementById("subcategory_id");
+    const driverSelect = document.getElementById("driver_id");
+
+    function filterSelect(select, dataKey, parentValue) {
+        let selectedOptionStillValid = false;
+
+        Array.from(select.options).forEach(function (option) {
+            if (!option.value) {
+                option.hidden = false;
+                option.disabled = false;
+                return;
+            }
+
+            const matches = !parentValue || option.dataset[dataKey] === parentValue;
+
+            option.hidden = !matches;
+            option.disabled = !matches;
+
+            if (option.selected && matches) {
+                selectedOptionStillValid = true;
+            }
+        });
+
+        if (!selectedOptionStillValid) {
+            select.value = "";
+        }
+    }
+
+    function refreshCategories() {
+        filterSelect(categorySelect, "projectId", projectSelect.value);
+        refreshSubcategories();
+    }
+
+    function refreshSubcategories() {
+        filterSelect(subcategorySelect, "categoryId", categorySelect.value);
+        refreshDrivers();
+    }
+
+    function refreshDrivers() {
+        filterSelect(driverSelect, "subcategoryId", subcategorySelect.value);
+    }
+
+    projectSelect.addEventListener("change", refreshCategories);
+    categorySelect.addEventListener("change", refreshSubcategories);
+    subcategorySelect.addEventListener("change", refreshDrivers);
+
+    refreshCategories();
+});
+</script>
 {% endblock %}
