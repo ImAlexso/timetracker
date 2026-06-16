@@ -17,9 +17,11 @@ def create_app(config_class=Config):
     from app.routes.main_routes import main_bp
     from app.routes.entry_routes import entry_bp
     from app.routes.catalog_routes import catalog_bp
+    from app.routes.report_routes import report_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(entry_bp)
     app.register_blueprint(catalog_bp)
+    app.register_blueprint(report_bp)
 
     return app

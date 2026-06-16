@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="section-title mb-3">Informes</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="page-card p-4">
+            <p class="muted-text mb-1">Total minutos</p>
+            <h2>{{ summary.total_minutes }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="page-card p-4">
+            <p class="muted-text mb-1">Total horas</p>
+            <h2>{{ summary.total_hours }}</h2>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="page-card p-4">
+            <p class="muted-text mb-1">Bloques de 30 min</p>
+            <h2>{{ summary.total_blocks }}</h2>
+        </div>
+    </div>
+</div>
+
+{% macro summary_table(title, data) %}
+<div class="page-card p-4 mb-4">
+    <h4>{{ title }}</h4>
+
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Elemento</th>
+                <th>Minutos</th>
+                <th>Horas</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key, minutes in data.items() %}
+                <tr>
+                    <td>{{ key }}</td>
+                    <td>{{ minutes }}</td>
+                    <td>{{ "%.2f"|format(minutes / 60) }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="3">Sin datos.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endmacro %}
+
+{{ summary_table("Por proyecto", summary.by_project) }}
+{{ summary_table("Por categoría", summary.by_category) }}
+{{ summary_table("Por subcategoría", summary.by_subcategory) }}
+{{ summary_table("Por driver", summary.by_driver) }}
+
+{% endblock %}
