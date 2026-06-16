@@ -29,6 +29,9 @@ def _parse_int(value):
 
 def _parse_time_entry_form(form):
     return {
+        "activity_type": form.get("activity_type"),
+        "request_id": form.get("request_id"),
+        "request_title": form.get("request_title"),
         "entry_date": datetime.strptime(form.get("entry_date"), "%Y-%m-%d").date()
         if form.get("entry_date")
         else None,

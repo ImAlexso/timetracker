@@ -22,8 +22,11 @@ def get_project_by_code(code):
     return Project.query.filter_by(code=code).first()
 
 
-def get_category_by_name(name):
-    return CostCategory.query.filter_by(name=name).first()
+def get_category_by_project_and_name(project_id, name):
+    return CostCategory.query.filter_by(
+        project_id=project_id,
+        name=name,
+    ).first()
 
 
 def get_subcategory_by_category_and_name(category_id, name):
@@ -45,14 +48,20 @@ def list_projects():
 
 
 def list_categories():
-    return CostCategory.query.order_by(CostCategory.name.asc()).all()
+    return (
+        CostCategory.query
+        .join(Project)
+        .order_by(Project.code.asc(), CostCategory.name.asc())
+        .all()
+    )
 
 
 def list_subcategories():
     return (
         CostSubcategory.query
         .join(CostCategory)
-        .order_by(CostCategory.name.asc(), CostSubcategory.name.asc())
+        .join(Project)
+        .order_by(Project.code.asc(), CostCategory.name.asc(), CostSubcategory.name.asc())
         .all()
     )
 
@@ -61,7 +70,9 @@ def list_drivers():
     return (
         Driver.query
         .join(CostSubcategory)
-        .order_by(CostSubcategory.name.asc(), Driver.tag.asc())
+        .join(CostCategory)
+        .join(Project)
+        .order_by(Project.code.asc(), CostSubcategory.name.asc(), Driver.tag.asc())
         .all()
     )
 
@@ -71,15 +82,36 @@ def list_active_projects():
 
 
 def list_active_categories():
-    return CostCategory.query.filter_by(active=True).order_by(CostCategory.name.asc()).all()
+    return (
+        CostCategory.query
+        .filter_by(active=True)
+        .join(Project)
+        .order_by(Project.code.asc(), CostCategory.name.asc())
+        .all()
+    )
 
 
 def list_active_subcategories():
-    return CostSubcategory.query.filter_by(active=True).order_by(CostSubcategory.name.asc()).all()
+    return (
+        CostSubcategory.query
+        .filter_by(active=True)
+        .join(CostCategory)
+        .join(Project)
+        .order_by(Project.code.asc(), CostCategory.name.asc(), CostSubcategory.name.asc())
+        .all()
+    )
 
 
 def list_active_drivers():
-    return Driver.query.filter_by(active=True).order_by(Driver.tag.asc()).all()
+    return (
+        Driver.query
+        .filter_by(active=True)
+        .join(CostSubcategory)
+        .join(CostCategory)
+        .join(Project)
+        .order_by(Project.code.asc(), CostSubcategory.name.asc(), Driver.tag.asc())
+        .all()
+    )
 
 
 def save(entity):

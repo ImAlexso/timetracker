@@ -16,6 +16,13 @@ from app.repositories.time_entry_repository import (
 from app.services.exceptions import BusinessRuleError
 
 
+ALLOWED_ACTIVITY_TYPES = {
+    "project_development": "Desarrollo del Proyecto/Producto",
+    "internal_meeting": "Reuniones internas",
+    "other": "Otra actividad",
+}
+
+
 def calculate_duration_minutes(entry_date, start_time, end_time):
     start_dt = datetime.combine(entry_date, start_time)
     end_dt = datetime.combine(entry_date, end_time)
@@ -30,6 +37,10 @@ def calculate_duration_blocks(duration_minutes):
 def validate_time_entry_data(data, ignore_entry_id=None):
     errors = []
 
+    activity_type = (data.get("activity_type") or "").strip()
+    request_id = (data.get("request_id") or "").strip() or None
+    request_title = (data.get("request_title") or "").strip() or None
+
     entry_date = data.get("entry_date")
     start_time = data.get("start_time")
     end_time = data.get("end_time")
@@ -40,6 +51,11 @@ def validate_time_entry_data(data, ignore_entry_id=None):
     driver_id = data.get("driver_id")
 
     description = (data.get("description") or "").strip()
+
+    if not activity_type:
+        errors.append("El tipo de actividad es obligatorio.")
+    elif activity_type not in ALLOWED_ACTIVITY_TYPES:
+        errors.append("El tipo de actividad seleccionado no es válido.")
 
     if not entry_date:
         errors.append("La fecha es obligatoria.")
@@ -92,6 +108,9 @@ def validate_time_entry_data(data, ignore_entry_id=None):
     elif not driver.active:
         errors.append("El driver seleccionado está inactivo.")
 
+    if project and category and category.project_id != project.id:
+        errors.append("La categoría seleccionada no pertenece al proyecto indicado.")
+
     if category and subcategory and subcategory.category_id != category.id:
         errors.append("La subcategoría seleccionada no pertenece a la categoría indicada.")
 
@@ -112,6 +131,9 @@ def validate_time_entry_data(data, ignore_entry_id=None):
         raise BusinessRuleError(errors)
 
     return {
+        "activity_type": activity_type,
+        "request_id": request_id,
+        "request_title": request_title,
         "duration_minutes": duration_minutes,
         "duration_blocks": calculate_duration_blocks(duration_minutes),
         "description": description,
@@ -122,6 +144,9 @@ def create_time_entry(data):
     calculated = validate_time_entry_data(data)
 
     time_entry = TimeEntry(
+        activity_type=calculated["activity_type"],
+        request_id=calculated["request_id"],
+        request_title=calculated["request_title"],
         entry_date=data["entry_date"],
         start_time=data["start_time"],
         end_time=data["end_time"],
@@ -145,6 +170,9 @@ def update_time_entry(entry_id, data):
 
     calculated = validate_time_entry_data(data, ignore_entry_id=entry_id)
 
+    time_entry.activity_type = calculated["activity_type"]
+    time_entry.request_id = calculated["request_id"]
+    time_entry.request_title = calculated["request_title"]
     time_entry.entry_date = data["entry_date"]
     time_entry.start_time = data["start_time"]
     time_entry.end_time = data["end_time"]

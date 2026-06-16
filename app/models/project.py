@@ -20,6 +20,7 @@ class Project(db.Model):
         onupdate=datetime.utcnow,
     )
 
+    cost_categories = db.relationship("CostCategory", back_populates="project")
     time_entries = db.relationship("TimeEntry", back_populates="project")
 
     def __repr__(self):

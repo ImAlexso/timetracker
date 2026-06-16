@@ -8,6 +8,10 @@ class TimeEntry(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
+    activity_type = db.Column(db.String(80), nullable=False)
+    request_id = db.Column(db.String(50), nullable=True)
+    request_title = db.Column(db.String(250), nullable=True)
+
     entry_date = db.Column(db.Date, nullable=False)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)

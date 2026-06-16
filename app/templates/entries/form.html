@@ -35,6 +35,47 @@
     >
         <div class="row g-3">
             <div class="col-md-4">
+                <label for="activity_type" class="form-label">Tipo de actividad</label>
+                <select class="form-select" id="activity_type" name="activity_type" required>
+                    {% set selected_activity = form_data.get('activity_type') if form_data else entry.activity_type if entry else '' %}
+                    <option value="">Selecciona tipo</option>
+                    <option value="project_development" {% if selected_activity == 'project_development' %}selected{% endif %}>
+                        Desarrollo del Proyecto/Producto
+                    </option>
+                    <option value="internal_meeting" {% if selected_activity == 'internal_meeting' %}selected{% endif %}>
+                        Reuniones internas
+                    </option>
+                    <option value="other" {% if selected_activity == 'other' %}selected{% endif %}>
+                        Otra actividad
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="request_id" class="form-label">ID solicitud</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="request_id"
+                    name="request_id"
+                    placeholder="Ej: 501605"
+                    value="{% if entry and not form_data %}{{ entry.request_id or '' }}{% else %}{{ field_value('request_id') }}{% endif %}"
+                >
+            </div>
+
+            <div class="col-md-4">
+                <label for="request_title" class="form-label">Título solicitud</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="request_title"
+                    name="request_title"
+                    placeholder="Título breve"
+                    value="{% if entry and not form_data %}{{ entry.request_title or '' }}{% else %}{{ field_value('request_title') }}{% endif %}"
+                >
+            </div>
+
+            <div class="col-md-4">
                 <label for="entry_date" class="form-label">Fecha</label>
                 <input
                     type="date"
@@ -92,7 +133,7 @@
                     {% for category in categories %}
                         {% set selected_id = form_data.get('category_id') if form_data else entry.category_id|string if entry else '' %}
                         <option value="{{ category.id }}" {% if selected_id|string == category.id|string %}selected{% endif %}>
-                            {{ category.name }}
+                            {{ category.project.code }} - {{ category.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -105,7 +146,7 @@
                     {% for subcategory in subcategories %}
                         {% set selected_id = form_data.get('subcategory_id') if form_data else entry.subcategory_id|string if entry else '' %}
                         <option value="{{ subcategory.id }}" {% if selected_id|string == subcategory.id|string %}selected{% endif %}>
-                            {{ subcategory.name }}
+                            {{ subcategory.category.project.code }} - {{ subcategory.category.name }} / {{ subcategory.name }}
                         </option>
                     {% endfor %}
                 </select>
@@ -118,7 +159,7 @@
                     {% for driver in drivers %}
                         {% set selected_id = form_data.get('driver_id') if form_data else entry.driver_id|string if entry else '' %}
                         <option value="{{ driver.id }}" {% if selected_id|string == driver.id|string %}selected{% endif %}>
-                            {{ driver.tag }} - {{ driver.name }}
+                            {{ driver.subcategory.category.project.code }} - {{ driver.subcategory.name }} / {{ driver.tag }} - {{ driver.name }}
                         </option>
                     {% endfor %}
                 </select>

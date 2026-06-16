@@ -35,6 +35,7 @@ def catalogs_index():
         categories=list_categories(),
         subcategories=list_subcategories(),
         drivers=list_drivers(),
+        active_projects=list_projects(),
         active_categories=list_active_categories(),
         active_subcategories=list_active_subcategories(),
     )
@@ -56,7 +57,12 @@ def create_project_route():
 @catalog_bp.post("/categories")
 def create_category_route():
     try:
-        create_category(request.form)
+        data = {
+            "project_id": _parse_int(request.form.get("project_id")),
+            "name": request.form.get("name"),
+        }
+
+        create_category(data)
         flash("Categoría creada correctamente.", "success")
 
     except BusinessRuleError as exc:

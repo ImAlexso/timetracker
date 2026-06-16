@@ -1,8 +1,9 @@
 from app.models import Project, CostCategory, CostSubcategory, Driver
 from app.repositories.catalog_repository import (
     get_category,
-    get_category_by_name,
+    get_category_by_project_and_name,
     get_driver_by_subcategory_and_tag,
+    get_project,
     get_project_by_code,
     get_subcategory,
     get_subcategory_by_category_and_name,
@@ -44,20 +45,33 @@ def create_project(data):
 
 
 def create_category(data):
+    project_id = data.get("project_id")
     name = (data.get("name") or "").strip()
 
     errors = []
 
+    if not project_id:
+        errors.append("El proyecto de la categoría es obligatorio.")
+
     if not name:
         errors.append("El nombre de la categoría es obligatorio.")
 
-    if name and get_category_by_name(name):
-        errors.append("Ya existe una categoría con ese nombre.")
+    project = get_project(project_id) if project_id else None
+
+    if project_id and not project:
+        errors.append("El proyecto indicado no existe.")
+
+    if project and not project.active:
+        errors.append("El proyecto indicado está inactivo.")
+
+    if project and name and get_category_by_project_and_name(project.id, name):
+        errors.append("Ya existe una categoría con ese nombre para ese proyecto.")
 
     if errors:
         raise BusinessRuleError(errors)
 
     category = CostCategory(
+        project_id=project.id,
         name=name,
         active=True,
     )
