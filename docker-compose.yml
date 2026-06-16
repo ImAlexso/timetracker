@@ -4,10 +4,10 @@ services:
     container_name: timetracker-db
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: root_password
-      MARIADB_DATABASE: timetracker
-      MARIADB_USER: timetracker_user
-      MARIADB_PASSWORD: timetracker_password
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
+      MARIADB_DATABASE: ${DB_NAME:-timetracker}
+      MARIADB_USER: ${DB_USER:-timetracker_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-timetracker_password}
     ports:
       - "3306:3306"
     volumes:
@@ -17,6 +17,27 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  web:
+    build: .
+    container_name: timetracker-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      FLASK_APP: run.py
+      FLASK_ENV: development
+      FLASK_DEBUG: 1
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: python run.py
 
 volumes:
   timetracker-db-data:
