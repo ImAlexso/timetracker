@@ -14,12 +14,59 @@ def list_time_entries():
     )
 
 
+def list_time_entries_on_date(entry_date):
+    return (
+        TimeEntry.query
+        .filter(TimeEntry.entry_date == entry_date)
+        .order_by(TimeEntry.start_time.asc())
+        .all()
+    )
+
+
 def list_time_entries_between(start_date, end_date):
     return (
         TimeEntry.query
         .filter(TimeEntry.entry_date >= start_date)
         .filter(TimeEntry.entry_date < end_date)
         .order_by(TimeEntry.entry_date.asc(), TimeEntry.start_time.asc())
+        .all()
+    )
+
+
+def search_time_entries(filters=None):
+    filters = filters or {}
+    query = TimeEntry.query
+
+    start_date = filters.get("start_date")
+    end_date = filters.get("end_date")
+
+    if start_date:
+        query = query.filter(TimeEntry.entry_date >= start_date)
+
+    if end_date:
+        query = query.filter(TimeEntry.entry_date <= end_date)
+
+    if filters.get("activity_type"):
+        query = query.filter(TimeEntry.activity_type == filters["activity_type"])
+
+    if filters.get("project_id"):
+        query = query.filter(TimeEntry.project_id == filters["project_id"])
+
+    if filters.get("category_id"):
+        query = query.filter(TimeEntry.category_id == filters["category_id"])
+
+    if filters.get("subcategory_id"):
+        query = query.filter(TimeEntry.subcategory_id == filters["subcategory_id"])
+
+    if filters.get("driver_id"):
+        query = query.filter(TimeEntry.driver_id == filters["driver_id"])
+
+    if filters.get("request_id"):
+        query = query.filter(TimeEntry.request_id.ilike(f"%{filters['request_id']}%"))
+
+    return (
+        query
+        .order_by(TimeEntry.entry_date.desc(), TimeEntry.start_time.asc())
         .all()
     )
 

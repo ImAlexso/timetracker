@@ -1,64 +1,235 @@
 {% extends "base.html" %}
 
+{% block title %}Hoy · TimeTracker{% endblock %}
+
 {% block content %}
-<section class="page-card p-5 mb-4">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+{% set progress = ((summary.total_minutes / summary.target_minutes) * 100) if summary.target_minutes else 0 %}
+{% set progress_width = 100 if progress > 100 else progress %}
+
+<section class="hero-panel p-4 p-lg-5 mb-4">
+    <div class="position-relative d-flex justify-content-between align-items-start flex-wrap gap-4">
         <div>
-            <span class="badge-soft">MVP local</span>
-
-            <h1 class="section-title mt-4 mb-3">
-                Registro de horas simple y controlado
+            <span class="eyebrow">Jornada</span>
+            <h1 class="section-title display-5 mt-3 mb-2">
+                Hoy · {{ summary.entry_date.strftime('%d/%m/%Y') }}
             </h1>
-
             <p class="lead muted-text mb-0">
-                Imputa trabajo en bloques de 30 minutos, asociado a proyecto,
-                categoría, subcategoría, driver y descripción.
+                Resumen diario de imputaciones, huecos y estado de jornada.
             </p>
         </div>
 
-        <div>
-            <a href="/entries/new" class="btn btn-primary btn-lg">
-                Nueva imputación
+        <div class="d-flex gap-2 flex-wrap">
+            <a
+                href="{{ url_for('entries.new_entry', entry_date=summary.entry_date.isoformat()) }}"
+                class="btn btn-primary btn-lg"
+            >
+                Añadir imputación
+            </a>
+
+            <a
+                href="{{ url_for('calendar.calendar_index', date=summary.entry_date.isoformat(), view='timeGridDay') }}"
+                class="btn btn-outline-secondary btn-lg"
+            >
+                Abrir calendario
             </a>
         </div>
     </div>
 </section>
 
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="mb-4">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} rounded-4 shadow-sm">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<section class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Total imputado</p>
+            <div class="metric-value">{{ summary.total_label }}</div>
+            <div class="mt-3 app-progress">
+                <div class="app-progress-bar" style="width: {{ progress_width }}%"></div>
+            </div>
+            <p class="small muted-text mt-2 mb-0">Objetivo: {{ summary.target_label }}</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Pendiente</p>
+            <div class="metric-value">{{ summary.pending_label }}</div>
+            {% if summary.excess_minutes > 0 %}
+                <p class="small text-danger fw-bold mt-3 mb-0">Exceso: {{ summary.excess_label }}</p>
+            {% else %}
+                <p class="small muted-text mt-3 mb-0">Para completar jornada</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Bloques</p>
+            <div class="metric-value">{{ summary.total_blocks }}</div>
+            <p class="small muted-text mt-3 mb-0">Bloques de 30 minutos</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Estado</p>
+            <div class="mt-2">
+                <span class="badge text-bg-{{ summary.status_class }} badge-pill fs-5">
+                    {{ summary.status_label }}
+                </span>
+            </div>
+            <p class="small muted-text mt-3 mb-0">Estado de la jornada</p>
+        </div>
+    </div>
+</section>
+
+<section class="page-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-3">
+        <div>
+            <h3 class="section-title h4 mb-1">Plantillas rápidas</h3>
+            <p class="muted-text mb-0">Accesos rápidos para tareas frecuentes.</p>
+        </div>
+    </div>
+
+    <div class="template-grid">
+        {% for key, template in quick_templates.items() %}
+            <a
+                href="{{ url_for('entries.new_entry', template=key, entry_date=summary.entry_date.isoformat()) }}"
+                class="template-chip"
+            >
+                <span>{{ template.label }}</span>
+                <span>→</span>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
 <section class="row g-4">
-    <div class="col-md-6 col-xl-3">
-        <a href="/entries" class="action-card d-block p-4 h-100">
-            <h5 class="fw-bold">Imputaciones</h5>
-            <p class="muted-text mb-0">
-                Consulta, edita y elimina registros de tiempo.
-            </p>
-        </a>
+    <div class="col-xl-8">
+        <div class="page-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                <div>
+                    <h3 class="section-title h4 mb-1">Imputaciones del día</h3>
+                    <p class="muted-text mb-0">Ordenadas cronológicamente.</p>
+                </div>
+                <span class="chip">{{ summary.entries|length }} registros</span>
+            </div>
+
+            {% if summary.entries %}
+                <div class="timeline">
+                    {% for entry in summary.entries %}
+                        <div class="timeline-item pb-3 mb-3">
+                            <span class="timeline-dot"></span>
+
+                            <div class="mini-card p-3">
+                                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                                            <span class="chip">
+                                                {{ entry.start_time.strftime('%H:%M') }} - {{ entry.end_time.strftime('%H:%M') }}
+                                            </span>
+                                            <span class="badge text-bg-light border badge-pill">
+                                                {{ entry.duration_blocks }} bloque{{ 's' if entry.duration_blocks != 1 else '' }}
+                                            </span>
+                                        </div>
+
+                                        <h5 class="mb-1">
+                                            {{ entry.request_title or entry.description }}
+                                        </h5>
+
+                                        <p class="muted-text mb-2">
+                                            {{ entry.description }}
+                                        </p>
+
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <span class="badge badge-project badge-pill">{{ entry.project.code }}</span>
+                                            <span class="badge text-bg-light border badge-pill">{{ entry.category.name }}</span>
+                                            <span class="badge text-bg-light border badge-pill">{{ entry.subcategory.name }}</span>
+                                            <span class="badge text-bg-dark badge-pill">{{ entry.driver.tag }}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex gap-2">
+                                        <a
+                                            href="{{ url_for('entries.edit_entry_form', entry_id=entry.id) }}"
+                                            class="btn btn-sm btn-outline-secondary"
+                                        >
+                                            Editar
+                                        </a>
+                                        <a
+                                            href="{{ url_for('entries.duplicate_entry_form', entry_id=entry.id, for_today=1) }}"
+                                            class="btn btn-sm btn-outline-primary"
+                                        >
+                                            Duplicar
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h5 class="mb-2">Sin imputaciones</h5>
+                    <p class="muted-text mb-3">No hay registros para este día.</p>
+                    <a href="{{ url_for('calendar.calendar_index', date=summary.entry_date.isoformat(), view='timeGridDay') }}" class="btn btn-primary">
+                        Abrir día en calendario
+                    </a>
+                </div>
+            {% endif %}
+        </div>
     </div>
 
-    <div class="col-md-6 col-xl-3">
-        <a href="/catalogs" class="action-card d-block p-4 h-100">
-            <h5 class="fw-bold">Catálogos</h5>
-            <p class="muted-text mb-0">
-                Gestiona proyectos, categorías, subcategorías y drivers.
-            </p>
-        </a>
-    </div>
+    <div class="col-xl-4">
+        <div class="page-card p-4 mb-4">
+            <h3 class="section-title h4 mb-3">Huecos detectados</h3>
 
-    <div class="col-md-6 col-xl-3">
-        <a href="/reports" class="action-card d-block p-4 h-100">
-            <h5 class="fw-bold">Informes</h5>
-            <p class="muted-text mb-0">
-                Revisa totales por proyecto, categoría y driver.
-            </p>
-        </a>
-    </div>
+            {% if summary.gaps %}
+                <div class="d-grid gap-2">
+                    {% for gap in summary.gaps %}
+                        <div class="mini-card p-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ gap.start_time.strftime('%H:%M') }} - {{ gap.end_time.strftime('%H:%M') }}</strong>
+                                <div class="small muted-text">Hueco sin imputar</div>
+                            </div>
+                            <span class="badge text-bg-warning badge-pill">{{ gap.duration_label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <h6 class="mb-1">Sin huecos internos</h6>
+                    <p class="muted-text mb-0">No hay cortes entre imputaciones registradas.</p>
+                </div>
+            {% endif %}
+        </div>
 
-    <div class="col-md-6 col-xl-3">
-        <a href="/exports/excel" class="action-card d-block p-4 h-100">
-            <h5 class="fw-bold">Exportar Excel</h5>
-            <p class="muted-text mb-0">
-                Genera una salida Excel desde la base de datos.
-            </p>
-        </a>
+        <div class="page-card p-4">
+            <h3 class="section-title h4 mb-3">Cambiar día</h3>
+
+            <form method="get" action="{{ url_for('main.index') }}">
+                <label class="form-label">Fecha</label>
+                <input
+                    type="date"
+                    class="form-control mb-3"
+                    name="date"
+                    value="{{ summary.entry_date.isoformat() }}"
+                >
+                <button class="btn btn-primary w-100">
+                    Ver día
+                </button>
+            </form>
+        </div>
     </div>
 </section>
 {% endblock %}

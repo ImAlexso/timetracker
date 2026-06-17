@@ -32,3 +32,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+*.bak
+tools/context_exports/

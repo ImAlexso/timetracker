@@ -10,7 +10,27 @@ calendar_bp = Blueprint("calendar", __name__, url_prefix="/calendar")
 
 @calendar_bp.get("")
 def calendar_index():
-    return render_template("calendar/index.html")
+    requested_date = request.args.get("date")
+    requested_view = request.args.get("view", "dayGridMonth")
+
+    allowed_views = {"dayGridMonth", "timeGridWeek", "timeGridDay", "listMonth"}
+
+    if requested_view not in allowed_views:
+        requested_view = "dayGridMonth"
+
+    if requested_date:
+        try:
+            initial_date = datetime.strptime(requested_date, "%Y-%m-%d").date().isoformat()
+        except ValueError:
+            initial_date = datetime.today().date().isoformat()
+    else:
+        initial_date = datetime.today().date().isoformat()
+
+    return render_template(
+        "calendar/index.html",
+        initial_date=initial_date,
+        initial_view=requested_view,
+    )
 
 
 @calendar_bp.get("/events")
@@ -36,17 +56,26 @@ def calendar_events():
         start_dt = datetime.combine(entry.entry_date, entry.start_time)
         end_dt = datetime.combine(entry.entry_date, entry.end_time)
 
-        request_part = ""
-        if entry.request_id:
-            request_part = f"{entry.request_id} - "
-        elif entry.request_title:
-            request_part = f"{entry.request_title} - "
+        def clean_optional(value):
+            value = (value or "").strip()
+            if value.lower() in ("none", "null", "-"):
+                return ""
+            return value
 
-        title = (
-            f"{request_part}"
-            f"{entry.project.code} / {entry.driver.tag} "
-            f"({entry.duration_blocks} bloque{'s' if entry.duration_blocks != 1 else ''})"
-        )
+        request_id = clean_optional(entry.request_id)
+        request_title = clean_optional(entry.request_title)
+
+        title_parts = [entry.project.code]
+
+        if request_id:
+            title_parts.append(request_id)
+
+        if request_title:
+            title_parts.append(request_title)
+        elif not request_id:
+            title_parts.append(entry.description)
+
+        title = " · ".join(title_parts)
 
         events.append({
             "id": entry.id,
