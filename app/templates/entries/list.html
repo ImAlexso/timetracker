@@ -1,22 +1,33 @@
 {% extends "base.html" %}
 
+{% block title %}Listado · TimeTracker{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+{% set filters = filters|default({}) %}
+{% set activity_types = activity_types|default({}) %}
+{% set projects = projects|default([]) %}
+{% set categories = categories|default([]) %}
+{% set subcategories = subcategories|default([]) %}
+{% set drivers = drivers|default([]) %}
+
+<div class="page-heading">
     <div>
-        <h1 class="section-title mb-1">Imputaciones</h1>
-        <p class="muted-text mb-0">Listado de registros de tiempo.</p>
+        <h1 class="page-heading-title">Listado</h1>
+        <p class="page-heading-subtitle">Consulta y mantenimiento de imputaciones.</p>
     </div>
 
-    <a href="{{ url_for('entries.new_entry') }}" class="btn btn-primary">
-        Nueva imputación
-    </a>
+    <div class="page-heading-actions">
+        <a href="{{ url_for('entries.new_entry') }}" class="btn btn-primary">
+            Nueva imputación
+        </a>
+    </div>
 </div>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-        <div class="mb-3">
+        <div class="mb-4">
             {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">
+                <div class="alert alert-{{ category }} rounded-4 shadow-sm">
                     {{ message }}
                 </div>
             {% endfor %}
@@ -24,19 +35,108 @@
     {% endif %}
 {% endwith %}
 
-<div class="page-card p-4">
+<div class="filter-panel p-4 mb-4">
+    <form method="get" action="{{ url_for('entries.list_entries') }}">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control" name="start_date" value="{{ filters.start_date }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control" name="end_date" value="{{ filters.end_date }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Tipo actividad</label>
+                <select class="form-select" name="activity_type">
+                    <option value="">Todas</option>
+                    {% for value, label in activity_types.items() %}
+                        <option value="{{ value }}" {% if filters.activity_type == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">ID solicitud</label>
+                <input type="text" class="form-control" name="request_id" value="{{ filters.request_id }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Proyecto</label>
+                <select class="form-select" name="project_id">
+                    <option value="">Todos</option>
+                    {% for project in projects %}
+                        <option value="{{ project.id }}" {% if filters.project_id == project.id|string %}selected{% endif %}>
+                            {{ project.code }} - {{ project.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Categoría</label>
+                <select class="form-select" name="category_id">
+                    <option value="">Todas</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if filters.category_id == category.id|string %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Subcategoría</label>
+                <select class="form-select" name="subcategory_id">
+                    <option value="">Todas</option>
+                    {% for subcategory in subcategories %}
+                        <option value="{{ subcategory.id }}" {% if filters.subcategory_id == subcategory.id|string %}selected{% endif %}>
+                            {{ subcategory.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Driver</label>
+                <select class="form-select" name="driver_id">
+                    <option value="">Todos</option>
+                    {% for driver in drivers %}
+                        <option value="{{ driver.id }}" {% if filters.driver_id == driver.id|string %}selected{% endif %}>
+                            {{ driver.tag }} - {{ driver.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100">Filtrar</button>
+            </div>
+
+            <div class="col-md-3">
+                <a href="{{ url_for('entries.list_entries') }}" class="btn btn-outline-secondary w-100">
+                    Limpiar
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="page-card p-3 p-lg-4">
     {% if entries %}
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead>
                     <tr>
-                        <th>Tipo</th>
-                        <th>ID solicitud</th>
-                        <th>Título solicitud</th>
                         <th>Fecha</th>
-                        <th>Inicio</th>
-                        <th>Fin</th>
+                        <th>Hora</th>
                         <th>Bloques</th>
+                        <th>Tipo</th>
+                        <th>Solicitud</th>
                         <th>Proyecto</th>
                         <th>Categoría</th>
                         <th>Subcategoría</th>
@@ -49,36 +149,50 @@
                 <tbody>
                     {% for entry in entries %}
                         <tr>
-                            <td>{{ entry.activity_type }}</td>
-                            <td>{{ entry.request_id or "-" }}</td>
-                            <td>{{ entry.request_title or "-" }}</td>
-                            <td>{{ entry.entry_date.strftime('%d/%m/%Y') }}</td>
-                            <td>{{ entry.start_time.strftime('%H:%M') }}</td>
-                            <td>{{ entry.end_time.strftime('%H:%M') }}</td>
+                            <td><strong>{{ entry.entry_date.strftime('%d/%m/%Y') }}</strong></td>
+                            <td>
+                                <span class="chip">
+                                    {{ entry.start_time.strftime('%H:%M') }} - {{ entry.end_time.strftime('%H:%M') }}
+                                </span>
+                            </td>
                             <td>{{ entry.duration_blocks }}</td>
-                            <td>{{ entry.project.code }}</td>
+                            <td>{{ activity_types.get(entry.activity_type, entry.activity_type) }}</td>
+                            <td>
+                                {% if entry.request_id %}
+                                    <span class="badge text-bg-dark badge-pill">{{ entry.request_id }}</span><br>
+                                {% endif %}
+                                <span class="small">{{ entry.request_title or "-" }}</span>
+                            </td>
+                            <td><span class="badge badge-project badge-pill">{{ entry.project.code }}</span></td>
                             <td>{{ entry.category.name }}</td>
                             <td>{{ entry.subcategory.name }}</td>
-                            <td>{{ entry.driver.tag }}</td>
-                            <td>{{ entry.description }}</td>
+                            <td><span class="badge text-bg-light border badge-pill">{{ entry.driver.tag }}</span></td>
+                            <td class="text-truncate" style="max-width: 340px;">{{ entry.description }}</td>
                             <td class="text-end">
-                                <a
-                                    href="{{ url_for('entries.edit_entry_form', entry_id=entry.id) }}"
-                                    class="btn btn-sm btn-outline-secondary"
-                                >
-                                    Editar
-                                </a>
+                                <div class="d-flex justify-content-end gap-2 flex-wrap">
+                                    <a href="{{ url_for('entries.edit_entry_form', entry_id=entry.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        Editar
+                                    </a>
 
-                                <form
-                                    action="{{ url_for('entries.delete_entry_route', entry_id=entry.id) }}"
-                                    method="post"
-                                    class="d-inline"
-                                    onsubmit="return confirm('¿Eliminar esta imputación?');"
-                                >
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        Eliminar
-                                    </button>
-                                </form>
+                                    <a href="{{ url_for('entries.duplicate_entry_form', entry_id=entry.id) }}" class="btn btn-sm btn-outline-primary">
+                                        Duplicar
+                                    </a>
+
+                                    <a href="{{ url_for('entries.duplicate_entry_form', entry_id=entry.id, for_today=1) }}" class="btn btn-sm btn-outline-primary">
+                                        Hoy
+                                    </a>
+
+                                    <form
+                                        action="{{ url_for('entries.delete_entry_route', entry_id=entry.id) }}"
+                                        method="post"
+                                        class="d-inline"
+                                        onsubmit="return confirm('¿Eliminar esta imputación?');"
+                                    >
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     {% endfor %}
@@ -86,9 +200,10 @@
             </table>
         </div>
     {% else %}
-        <p class="muted-text mb-0">
-            Todavía no hay imputaciones registradas.
-        </p>
+        <div class="empty-state">
+            <h5 class="mb-2">No hay imputaciones</h5>
+            <p class="muted-text mb-0">Sin resultados para los filtros aplicados.</p>
+        </div>
     {% endif %}
 </div>
 {% endblock %}

@@ -1,182 +1,274 @@
 {% extends "base.html" %}
 
+{% block title %}Catálogos · TimeTracker{% endblock %}
+
 {% block content %}
-<h1 class="section-title mb-3">Catálogos</h1>
+<div class="page-heading">
+    <div>
+        <h1 class="page-heading-title">Catálogos</h1>
+        <p class="page-heading-subtitle">Gestión de proyectos, categorías, subcategorías y drivers.</p>
+    </div>
+</div>
 
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-        {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">{{ message }}</div>
-        {% endfor %}
+        <div class="mb-4">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} rounded-4 shadow-sm">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
     {% endif %}
 {% endwith %}
 
 <div class="row g-4 mb-4">
-    <div class="col-md-6">
-        <div class="page-card p-4">
-            <h4>Nuevo proyecto</h4>
+    <div class="col-lg-6">
+        <div class="page-card p-4 h-100">
+            <h4 class="section-title mb-3">Nuevo proyecto</h4>
             <form method="post" action="{{ url_for('catalogs.create_project_route') }}">
-                <input class="form-control mb-2" name="code" placeholder="Código" required>
-                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
-                <select class="form-select mb-2" name="project_type" required>
-                    <option value="">Tipo</option>
-                    <option value="internal">Internal</option>
-                    <option value="finalista">Finalista</option>
-                </select>
-                <button class="btn btn-primary">Crear proyecto</button>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Código</label>
+                        <input class="form-control" name="code" placeholder="5925" required>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label">Nombre</label>
+                        <input class="form-control" name="name" placeholder="FS - SOPORTE INTERNO" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Tipo</label>
+                        <select class="form-select" name="project_type" required>
+                            <option value="">Tipo</option>
+                            <option value="internal">Internal</option>
+                            <option value="finalista">Finalista</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-primary">Crear proyecto</button>
+                    </div>
+                </div>
             </form>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="page-card p-4">
-            <h4>Nueva categoría</h4>
+    <div class="col-lg-6">
+        <div class="page-card p-4 h-100">
+            <h4 class="section-title mb-3">Nueva categoría</h4>
             <form method="post" action="{{ url_for('catalogs.create_category_route') }}">
-                <select class="form-select mb-2" name="project_id" required>
-                    <option value="">Proyecto</option>
+                <label class="form-label">Proyecto</label>
+                <select class="form-select mb-3" name="project_id" required>
+                    <option value="">Selecciona proyecto</option>
                     {% for project in active_projects %}
                         <option value="{{ project.id }}">{{ project.code }} - {{ project.name }}</option>
                     {% endfor %}
                 </select>
-                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+
+                <label class="form-label">Nombre</label>
+                <input class="form-control mb-3" name="name" placeholder="Soporte Interno" required>
+
                 <button class="btn btn-primary">Crear categoría</button>
             </form>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="page-card p-4">
-            <h4>Nueva subcategoría</h4>
+    <div class="col-lg-6">
+        <div class="page-card p-4 h-100">
+            <h4 class="section-title mb-3">Nueva subcategoría</h4>
             <form method="post" action="{{ url_for('catalogs.create_subcategory_route') }}">
-                <select class="form-select mb-2" name="category_id" required>
-                    <option value="">Categoría padre</option>
+                <label class="form-label">Categoría padre</label>
+                <select class="form-select mb-3" name="category_id" required>
+                    <option value="">Selecciona categoría</option>
                     {% for category in active_categories %}
-                        <option value="{{ category.id }}">{{ category.name }}</option>
+                        <option value="{{ category.id }}">{{ category.project.code }} / {{ category.name }}</option>
                     {% endfor %}
                 </select>
-                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
+
+                <label class="form-label">Nombre</label>
+                <input class="form-control mb-3" name="name" placeholder="Servicios Generales" required>
+
                 <button class="btn btn-primary">Crear subcategoría</button>
             </form>
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="page-card p-4">
-            <h4>Nuevo driver</h4>
+    <div class="col-lg-6">
+        <div class="page-card p-4 h-100">
+            <h4 class="section-title mb-3">Nuevo driver</h4>
             <form method="post" action="{{ url_for('catalogs.create_driver_route') }}">
-                <select class="form-select mb-2" name="subcategory_id" required>
-                    <option value="">Subcategoría</option>
+                <label class="form-label">Subcategoría</label>
+                <select class="form-select mb-3" name="subcategory_id" required>
+                    <option value="">Selecciona subcategoría</option>
                     {% for subcategory in active_subcategories %}
                         <option value="{{ subcategory.id }}">
-                            {{ subcategory.category.name }} / {{ subcategory.name }}
+                            {{ subcategory.category.project.code }} / {{ subcategory.category.name }} / {{ subcategory.name }}
                         </option>
                     {% endfor %}
                 </select>
-                <input class="form-control mb-2" name="name" placeholder="Nombre" required>
-                <input class="form-control mb-2" name="tag" placeholder="Tag" required>
-                <button class="btn btn-primary">Crear driver</button>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Nombre</label>
+                        <input class="form-control" name="name" placeholder="Usuarios" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Tag</label>
+                        <input class="form-control" name="tag" placeholder="GEST" required>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary mt-3">Crear driver</button>
             </form>
         </div>
     </div>
 </div>
 
+{% macro table_card(title, headers, rows, empty_text) %}
 <div class="page-card p-4 mb-4">
-    <h4>Proyectos</h4>
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Nombre</th>
-                <th>Tipo</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for project in projects %}
+    <h4 class="section-title mb-3">{{ title }}</h4>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>{{ project.code }}</td>
-                    <td>{{ project.name }}</td>
-                    <td>{{ project.project_type }}</td>
-                    <td>{{ "Sí" if project.active else "No" }}</td>
+                    {% for header in headers %}
+                        <th>{{ header }}</th>
+                    {% endfor %}
                 </tr>
-            {% else %}
-                <tr><td colspan="4">Sin proyectos.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {{ rows }}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endmacro %}
+
+<div class="page-card p-4 mb-4">
+    <h4 class="section-title mb-3">Proyectos</h4>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Activo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects %}
+                    <tr>
+                        <td><span class="badge badge-project badge-pill">{{ project.code }}</span></td>
+                        <td><strong>{{ project.name }}</strong></td>
+                        <td>{{ project.project_type }}</td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if project.active else 'secondary' }} badge-pill">
+                                {{ "Sí" if project.active else "No" }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Sin proyectos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="page-card p-4 mb-4">
-    <h4>Categorías</h4>
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>Proyecto</th>
-                <th>Nombre</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for category in categories %}
+    <h4 class="section-title mb-3">Categorías</h4>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>{{ category.project.code }}</td>
-                    <td>{{ category.name }}</td>
-                    <td>{{ "Sí" if category.active else "No" }}</td>
+                    <th>Proyecto</th>
+                    <th>Nombre</th>
+                    <th>Activo</th>
                 </tr>
-            {% else %}
-                <tr><td colspan="3">Sin categorías.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td><span class="badge badge-project badge-pill">{{ category.project.code }}</span></td>
+                        <td><strong>{{ category.name }}</strong></td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if category.active else 'secondary' }} badge-pill">
+                                {{ "Sí" if category.active else "No" }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3">Sin categorías.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="page-card p-4 mb-4">
-    <h4>Subcategorías</h4>
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>Categoría</th>
-                <th>Subcategoría</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for subcategory in subcategories %}
+    <h4 class="section-title mb-3">Subcategorías</h4>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>{{ subcategory.category.name }}</td>
-                    <td>{{ subcategory.name }}</td>
-                    <td>{{ "Sí" if subcategory.active else "No" }}</td>
+                    <th>Proyecto</th>
+                    <th>Categoría</th>
+                    <th>Subcategoría</th>
+                    <th>Activo</th>
                 </tr>
-            {% else %}
-                <tr><td colspan="3">Sin subcategorías.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for subcategory in subcategories %}
+                    <tr>
+                        <td><span class="badge badge-project badge-pill">{{ subcategory.category.project.code }}</span></td>
+                        <td>{{ subcategory.category.name }}</td>
+                        <td><strong>{{ subcategory.name }}</strong></td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if subcategory.active else 'secondary' }} badge-pill">
+                                {{ "Sí" if subcategory.active else "No" }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">Sin subcategorías.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="page-card p-4">
-    <h4>Drivers</h4>
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>Subcategoría</th>
-                <th>Tag</th>
-                <th>Nombre</th>
-                <th>Activo</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for driver in drivers %}
+    <h4 class="section-title mb-3">Drivers</h4>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>{{ driver.subcategory.name }}</td>
-                    <td>{{ driver.tag }}</td>
-                    <td>{{ driver.name }}</td>
-                    <td>{{ "Sí" if driver.active else "No" }}</td>
+                    <th>Proyecto</th>
+                    <th>Subcategoría</th>
+                    <th>Tag</th>
+                    <th>Nombre</th>
+                    <th>Activo</th>
                 </tr>
-            {% else %}
-                <tr><td colspan="4">Sin drivers.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for driver in drivers %}
+                    <tr>
+                        <td><span class="badge badge-project badge-pill">{{ driver.subcategory.category.project.code }}</span></td>
+                        <td>{{ driver.subcategory.name }}</td>
+                        <td><span class="badge text-bg-dark badge-pill">{{ driver.tag }}</span></td>
+                        <td><strong>{{ driver.name }}</strong></td>
+                        <td>
+                            <span class="badge text-bg-{{ 'success' if driver.active else 'secondary' }} badge-pill">
+                                {{ "Sí" if driver.active else "No" }}
+                            </span>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Sin drivers.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endblock %}

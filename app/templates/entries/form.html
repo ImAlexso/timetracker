@@ -1,53 +1,129 @@
 {% extends "base.html" %}
 
-{% macro field_value(name, fallback='') %}
-    {% if form_data and form_data.get(name) %}
-        {{ form_data.get(name) }}
-    {% else %}
-        {{ fallback }}
-    {% endif %}
-{% endmacro %}
+{% block title %}{% if entry %}Editar imputación{% else %}Nueva imputación{% endif %} · TimeTracker{% endblock %}
 
 {% block content %}
-<div class="mb-4">
-    <h1 class="section-title mb-1">
-        {% if entry %}Editar imputación{% else %}Nueva imputación{% endif %}
-    </h1>
-    <p class="muted-text mb-0">
-        Registra trabajo en bloques de 30 minutos.
-    </p>
+
+{% set project_list = projects if projects is defined else [] %}
+{% set category_list = categories if categories is defined else [] %}
+{% set subcategory_list = subcategories if subcategories is defined else [] %}
+{% set driver_list = drivers if drivers is defined else [] %}
+
+{% set selected_activity_type = form_data.get('activity_type') if form_data else (entry.activity_type if entry else '') %}
+{% set selected_entry_date = form_data.get('entry_date') if form_data else (entry.entry_date.strftime('%Y-%m-%d') if entry else '') %}
+{% set selected_start_time = form_data.get('start_time') if form_data else (entry.start_time.strftime('%H:%M') if entry else '') %}
+{% set selected_end_time = form_data.get('end_time') if form_data else (entry.end_time.strftime('%H:%M') if entry else '') %}
+{% set selected_project_id = form_data.get('project_id') if form_data else (entry.project_id|string if entry else '') %}
+{% set selected_category_id = form_data.get('category_id') if form_data else (entry.category_id|string if entry else '') %}
+{% set selected_subcategory_id = form_data.get('subcategory_id') if form_data else (entry.subcategory_id|string if entry else '') %}
+{% set selected_driver_id = form_data.get('driver_id') if form_data else (entry.driver_id|string if entry else '') %}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-heading-title">
+            {% if entry %}Editar imputación{% else %}Nueva imputación{% endif %}
+        </h1>
+        <p class="page-heading-subtitle">Registro en intervalos de 30 minutos.</p>
+    </div>
+
+    <div class="page-heading-actions">
+        <a href="{{ url_for('calendar.calendar_index') }}" class="btn btn-outline-secondary">
+            Calendario
+        </a>
+        <a href="{{ url_for('entries.list_entries') }}" class="btn btn-outline-secondary">
+            Listado
+        </a>
+    </div>
 </div>
 
 {% if errors %}
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            {% for error in errors %}
-                <li>{{ error }}</li>
-            {% endfor %}
-        </ul>
-    </div>
+<div class="alert alert-danger rounded-4 shadow-sm mb-4">
+    <strong>Revisa estos puntos:</strong>
+    <ul class="mb-0 mt-2">
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
 {% endif %}
 
-<div class="page-card p-4">
-    <form
-        method="post"
-        action="{% if entry %}{{ url_for('entries.edit_entry', entry_id=entry.id) }}{% else %}{{ url_for('entries.create_entry') }}{% endif %}"
-    >
-        <div class="row g-3">
+<div class="page-card p-4 p-lg-5">
+    <form method="post" action="{% if entry %}{{ url_for('entries.edit_entry', entry_id=entry.id) }}{% else %}{{ url_for('entries.create_entry') }}{% endif %}">
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="brand-mark" style="width: 32px; height: 32px; border-radius: 11px;">1</span>
+            <div>
+                <h4 class="section-title mb-0">Cuándo</h4>
+                <p class="muted-text mb-0">Fecha y rango horario.</p>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label for="entry_date" class="form-label">Fecha</label>
+                <input
+                    type="date"
+                    class="form-control"
+                    id="entry_date"
+                    name="entry_date"
+                    value="{{ selected_entry_date }}"
+                    required
+                >
+            </div>
+
+            <div class="col-md-4">
+                <label for="start_time" class="form-label">Hora inicio</label>
+                <select class="form-select" id="start_time" name="start_time" required>
+                    <option value="">Selecciona hora</option>
+                    {% for minutes in range(7 * 60, 20 * 60 + 1, 30) %}
+                        {% set value = "%02d:%02d"|format(minutes // 60, minutes % 60) %}
+                        <option value="{{ value }}" {% if selected_start_time == value %}selected{% endif %}>
+                            {{ value }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="end_time" class="form-label">Hora fin</label>
+                <select class="form-select" id="end_time" name="end_time" required>
+                    <option value="">Selecciona hora</option>
+                    {% for minutes in range(7 * 60 + 30, 20 * 60 + 31, 30) %}
+                        {% set value = "%02d:%02d"|format(minutes // 60, minutes % 60) %}
+                        <option value="{{ value }}" {% if selected_end_time == value %}selected{% endif %}>
+                            {{ value }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-12">
+                <div class="mini-card px-3 py-2 small text-muted" id="durationPreview">
+                    Duración pendiente de calcular.
+                </div>
+            </div>
+        </div>
+
+        <div class="soft-divider"></div>
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="brand-mark" style="width: 32px; height: 32px; border-radius: 11px;">2</span>
+            <div>
+                <h4 class="section-title mb-0">Qué hice</h4>
+                <p class="muted-text mb-0">Actividad y referencia.</p>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <label for="activity_type" class="form-label">Tipo de actividad</label>
                 <select class="form-select" id="activity_type" name="activity_type" required>
-                    {% set selected_activity = form_data.get('activity_type') if form_data else entry.activity_type if entry else '' %}
                     <option value="">Selecciona tipo</option>
-                    <option value="project_development" {% if selected_activity == 'project_development' %}selected{% endif %}>
-                        Desarrollo del Proyecto/Producto
+                    {% for value, label in activity_types.items() %}
+                    <option value="{{ value }}" {% if selected_activity_type == value %}selected{% endif %}>
+                        {{ label }}
                     </option>
-                    <option value="internal_meeting" {% if selected_activity == 'internal_meeting' %}selected{% endif %}>
-                        Reuniones internas
-                    </option>
-                    <option value="other" {% if selected_activity == 'other' %}selected{% endif %}>
-                        Otra actividad
-                    </option>
+                    {% endfor %}
                 </select>
             </div>
 
@@ -58,8 +134,8 @@
                     class="form-control"
                     id="request_id"
                     name="request_id"
+                    value="{{ form_data.get('request_id') if form_data else (entry.request_id if entry and entry.request_id else '') }}"
                     placeholder="Ej: 501605"
-                    value="{% if entry and not form_data %}{{ entry.request_id or '' }}{% else %}{{ field_value('request_id') }}{% endif %}"
                 >
             </div>
 
@@ -70,111 +146,9 @@
                     class="form-control"
                     id="request_title"
                     name="request_title"
-                    placeholder="Título breve"
-                    value="{% if entry and not form_data %}{{ entry.request_title or '' }}{% else %}{{ field_value('request_title') }}{% endif %}"
+                    value="{{ form_data.get('request_title') if form_data else (entry.request_title if entry and entry.request_title else '') }}"
+                    placeholder="Ej: VPN Fortigate"
                 >
-            </div>
-
-            <div class="col-md-4">
-                <label for="entry_date" class="form-label">Fecha</label>
-                <input
-                    type="date"
-                    class="form-control"
-                    id="entry_date"
-                    name="entry_date"
-                    value="{% if entry and not form_data %}{{ entry.entry_date.isoformat() }}{% else %}{{ field_value('entry_date') }}{% endif %}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="start_time" class="form-label">Hora inicio</label>
-                <input
-                    type="time"
-                    class="form-control"
-                    id="start_time"
-                    name="start_time"
-                    step="1800"
-                    value="{% if entry and not form_data %}{{ entry.start_time.strftime('%H:%M') }}{% else %}{{ field_value('start_time') }}{% endif %}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="end_time" class="form-label">Hora fin</label>
-                <input
-                    type="time"
-                    class="form-control"
-                    id="end_time"
-                    name="end_time"
-                    step="1800"
-                    value="{% if entry and not form_data %}{{ entry.end_time.strftime('%H:%M') }}{% else %}{{ field_value('end_time') }}{% endif %}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-6">
-                <label for="project_id" class="form-label">Proyecto</label>
-                <select class="form-select" id="project_id" name="project_id" required>
-                    <option value="">Selecciona proyecto</option>
-                    {% for project in projects %}
-                        {% set selected_id = form_data.get('project_id') if form_data else entry.project_id|string if entry else '' %}
-                        <option value="{{ project.id }}" {% if selected_id|string == project.id|string %}selected{% endif %}>
-                            {{ project.code }} - {{ project.name }} ({{ project.project_type }})
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label for="category_id" class="form-label">Categoría</label>
-                <select class="form-select" id="category_id" name="category_id" required>
-                    <option value="">Selecciona categoría</option>
-                    {% for category in categories %}
-                        {% set selected_id = form_data.get('category_id') if form_data else entry.category_id|string if entry else '' %}
-                        <option
-                            value="{{ category.id }}"
-                            data-project-id="{{ category.project_id }}"
-                            {% if selected_id|string == category.id|string %}selected{% endif %}
-                        >
-                            {{ category.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label for="subcategory_id" class="form-label">Subcategoría</label>
-                <select class="form-select" id="subcategory_id" name="subcategory_id" required>
-                    <option value="">Selecciona subcategoría</option>
-                    {% for subcategory in subcategories %}
-                        {% set selected_id = form_data.get('subcategory_id') if form_data else entry.subcategory_id|string if entry else '' %}
-                        <option
-                            value="{{ subcategory.id }}"
-                            data-category-id="{{ subcategory.category_id }}"
-                            {% if selected_id|string == subcategory.id|string %}selected{% endif %}
-                        >
-                            {{ subcategory.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label for="driver_id" class="form-label">Driver / tag</label>
-                <select class="form-select" id="driver_id" name="driver_id" required>
-                    <option value="">Selecciona driver</option>
-                    {% for driver in drivers %}
-                        {% set selected_id = form_data.get('driver_id') if form_data else entry.driver_id|string if entry else '' %}
-                        <option
-                            value="{{ driver.id }}"
-                            data-subcategory-id="{{ driver.subcategory_id }}"
-                            {% if selected_id|string == driver.id|string %}selected{% endif %}
-                        >
-                            {{ driver.tag }} - {{ driver.name }}
-                        </option>
-                    {% endfor %}
-                </select>
             </div>
 
             <div class="col-12">
@@ -185,18 +159,91 @@
                     name="description"
                     rows="4"
                     required
-                >{% if entry and not form_data %}{{ entry.description }}{% else %}{{ field_value('description') }}{% endif %}</textarea>
+                    placeholder="Descripción de la tarea."
+                >{{ form_data.get('description') if form_data else (entry.description if entry else '') }}</textarea>
             </div>
         </div>
 
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-primary">
-                {% if entry %}Guardar cambios{% else %}Crear imputación{% endif %}
-            </button>
+        <div class="soft-divider"></div>
 
-            <a href="{{ url_for('entries.list_entries') }}" class="btn btn-outline-secondary">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="brand-mark" style="width: 32px; height: 32px; border-radius: 11px;">3</span>
+            <div>
+                <h4 class="section-title mb-0">Dónde imputo</h4>
+                <p class="muted-text mb-0">Clasificación de imputación.</p>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label for="project_id" class="form-label">Proyecto</label>
+                <select class="form-select" id="project_id" name="project_id" required>
+                    <option value="">Selecciona proyecto</option>
+                    {% for project in project_list %}
+                    <option value="{{ project.id }}" {% if selected_project_id == project.id|string %}selected{% endif %}>
+                        {{ project.code }} - {{ project.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label for="category_id" class="form-label">Categoría</label>
+                <select class="form-select" id="category_id" name="category_id" required>
+                    <option value="">Selecciona categoría</option>
+                    {% for category in category_list %}
+                    <option
+                        value="{{ category.id }}"
+                        data-project-id="{{ category.project_id }}"
+                        {% if selected_category_id == category.id|string %}selected{% endif %}
+                    >
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label for="subcategory_id" class="form-label">Subcategoría</label>
+                <select class="form-select" id="subcategory_id" name="subcategory_id" required>
+                    <option value="">Selecciona subcategoría</option>
+                    {% for subcategory in subcategory_list %}
+                    <option
+                        value="{{ subcategory.id }}"
+                        data-category-id="{{ subcategory.category_id }}"
+                        {% if selected_subcategory_id == subcategory.id|string %}selected{% endif %}
+                    >
+                        {{ subcategory.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label for="driver_id" class="form-label">Driver / tag</label>
+                <select class="form-select" id="driver_id" name="driver_id" required>
+                    <option value="">Selecciona driver</option>
+                    {% for driver in driver_list %}
+                    <option
+                        value="{{ driver.id }}"
+                        data-subcategory-id="{{ driver.subcategory_id }}"
+                        {% if selected_driver_id == driver.id|string %}selected{% endif %}
+                    >
+                        {{ driver.tag }} - {{ driver.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap justify-content-end">
+            <a href="{{ url_for('calendar.calendar_index') }}" class="btn btn-outline-secondary">
                 Cancelar
             </a>
+
+            <button type="submit" class="btn btn-primary px-4">
+                {% if entry %}Guardar cambios{% else %}Guardar imputación{% endif %}
+            </button>
         </div>
     </form>
 </div>
@@ -208,27 +255,98 @@ document.addEventListener("DOMContentLoaded", function () {
     const subcategorySelect = document.getElementById("subcategory_id");
     const driverSelect = document.getElementById("driver_id");
 
-    function filterSelect(select, dataKey, parentValue) {
-        let selectedOptionStillValid = false;
+    const startTimeSelect = document.getElementById("start_time");
+    const endTimeSelect = document.getElementById("end_time");
+    const durationPreview = document.getElementById("durationPreview");
 
-        Array.from(select.options).forEach(function (option) {
+    function minutesFromTime(value) {
+        if (!value) {
+            return null;
+        }
+
+        const [hours, minutes] = value.split(":").map(Number);
+        return hours * 60 + minutes;
+    }
+
+    function formatDuration(minutes) {
+        if (minutes <= 0) {
+            return "La hora fin debe ser posterior a la hora inicio.";
+        }
+
+        const hours = Math.floor(minutes / 60);
+        const rest = minutes % 60;
+
+        if (hours === 0) {
+            return minutes + " min";
+        }
+
+        if (rest === 0) {
+            return hours + "h";
+        }
+
+        return hours + "h " + rest + "min";
+    }
+
+    function updateDurationPreview() {
+        const start = minutesFromTime(startTimeSelect.value);
+        const end = minutesFromTime(endTimeSelect.value);
+
+        if (start === null || end === null) {
+            durationPreview.textContent = "Duración pendiente de calcular.";
+            durationPreview.className = "mini-card px-3 py-2 small text-muted";
+            return;
+        }
+
+        const duration = end - start;
+        durationPreview.textContent = "Duración: " + formatDuration(duration);
+
+        if (duration <= 0) {
+            durationPreview.className = "mini-card px-3 py-2 small text-danger fw-bold";
+        } else {
+            durationPreview.className = "mini-card px-3 py-2 small text-muted";
+        }
+    }
+
+    function autoSetEndTime() {
+        const start = minutesFromTime(startTimeSelect.value);
+
+        if (start === null) {
+            updateDurationPreview();
+            return;
+        }
+
+        if (!endTimeSelect.value || minutesFromTime(endTimeSelect.value) <= start) {
+            const next = start + 30;
+            const hours = String(Math.floor(next / 60)).padStart(2, "0");
+            const minutes = String(next % 60).padStart(2, "0");
+            endTimeSelect.value = hours + ":" + minutes;
+        }
+
+        updateDurationPreview();
+    }
+
+    function filterSelect(select, dataKey, parentValue) {
+        const options = Array.from(select.options);
+        let selectedStillValid = false;
+
+        options.forEach(function(option) {
             if (!option.value) {
                 option.hidden = false;
                 option.disabled = false;
                 return;
             }
 
-            const matches = !parentValue || option.dataset[dataKey] === parentValue;
+            const matches = option.dataset[dataKey] === parentValue;
 
             option.hidden = !matches;
             option.disabled = !matches;
 
             if (option.selected && matches) {
-                selectedOptionStillValid = true;
+                selectedStillValid = true;
             }
         });
 
-        if (!selectedOptionStillValid) {
+        if (!selectedStillValid) {
             select.value = "";
         }
     }
@@ -251,7 +369,12 @@ document.addEventListener("DOMContentLoaded", function () {
     categorySelect.addEventListener("change", refreshSubcategories);
     subcategorySelect.addEventListener("change", refreshDrivers);
 
+    startTimeSelect.addEventListener("change", autoSetEndTime);
+    endTimeSelect.addEventListener("change", updateDurationPreview);
+
     refreshCategories();
+    updateDurationPreview();
 });
 </script>
+
 {% endblock %}

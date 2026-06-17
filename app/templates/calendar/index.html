@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 
+{% block title %}Calendario · TimeTracker{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="page-heading">
     <div>
-        <h1 class="section-title mb-1">Calendario</h1>
-        <p class="muted-text mb-0">
-            Vista mensual, semanal y diaria de tus imputaciones.
-        </p>
+        <h1 class="page-heading-title">Calendario</h1>
+        <p class="page-heading-subtitle">Vista operativa de imputaciones.</p>
     </div>
 
-    <a href="{{ url_for('entries.new_entry') }}" class="btn btn-primary">
-        Nueva imputación
-    </a>
+    <div class="page-heading-actions">
+        <a href="{{ url_for('entries.new_entry') }}" class="btn btn-primary">
+            Nueva imputación
+        </a>
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+            Hoy
+        </a>
+    </div>
 </div>
 
-<div class="page-card p-4">
+<div class="page-card p-3 p-lg-4">
     <div id="calendar"></div>
 </div>
 
@@ -24,13 +29,54 @@
 document.addEventListener("DOMContentLoaded", function () {
     const calendarEl = document.getElementById("calendar");
 
+    function pad(value) {
+        return String(value).padStart(2, "0");
+    }
+
+    function formatDate(date) {
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+    }
+
+    function formatTime(date) {
+        return pad(date.getHours()) + ":" + pad(date.getMinutes());
+    }
+
+    function addMinutes(date, minutes) {
+        return new Date(date.getTime() + minutes * 60000);
+    }
+
+    function openNewEntry(startDate, endDate) {
+        const entryDate = formatDate(startDate);
+        const startTime = formatTime(startDate);
+        const endTime = formatTime(endDate || addMinutes(startDate, 30));
+
+        const url = "{{ url_for('entries.new_entry') }}"
+            + "?entry_date=" + encodeURIComponent(entryDate)
+            + "&start_time=" + encodeURIComponent(startTime)
+            + "&end_time=" + encodeURIComponent(endTime);
+
+        window.location.href = url;
+    }
+
+    function isMonthView(viewType) {
+        return viewType === "dayGridMonth";
+    }
+
+    function isTimeView(viewType) {
+        return viewType === "timeGridWeek" || viewType === "timeGridDay";
+    }
+
     const calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: "dayGridMonth",
+        initialView: "{{ initial_view|default('dayGridMonth') }}",
+        initialDate: "{{ initial_date|default('') }}",
         firstDay: 1,
         height: "auto",
         nowIndicator: true,
+
         selectable: true,
-        navLinks: true,
+        selectMirror: true,
+        unselectAuto: true,
+        navLinks: false,
 
         headerToolbar: {
             left: "prev,next today",
@@ -49,9 +95,58 @@ document.addEventListener("DOMContentLoaded", function () {
         slotMinTime: "07:00:00",
         slotMaxTime: "20:00:00",
         slotDuration: "00:30:00",
+        snapDuration: "00:30:00",
+        slotLabelInterval: "00:30:00",
         allDaySlot: false,
 
+        expandRows: false,
+        eventMinHeight: 24,
+        eventShortHeight: 24,
+        slotEventOverlap: true,
+        eventOrder: "start,duration,title",
+
+        dayMaxEvents: 3,
+        dayMaxEventRows: 3,
+        moreLinkContent: function(args) {
+            return "+" + args.num + " más";
+        },
+        moreLinkClick: function(args) {
+            calendar.changeView("timeGridDay", args.date);
+            return false;
+        },
+
+        eventTimeFormat: {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        },
+
         events: "{{ url_for('calendar.calendar_events') }}",
+
+        dateClick: function(info) {
+            const viewType = info.view.type;
+
+            if (isMonthView(viewType)) {
+                calendar.changeView("timeGridDay", info.date);
+                return;
+            }
+
+            if (isTimeView(viewType)) {
+                openNewEntry(info.date, addMinutes(info.date, 30));
+                return;
+            }
+        },
+
+        select: function(info) {
+            const viewType = info.view.type;
+
+            if (!isTimeView(viewType)) {
+                calendar.unselect();
+                return;
+            }
+
+            openNewEntry(info.start, info.end);
+        },
 
         eventClick: function(info) {
             info.jsEvent.preventDefault();
@@ -59,11 +154,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (info.event.url) {
                 window.location.href = info.event.url;
             }
-        },
-
-        dateClick: function(info) {
-            const clickedDate = info.dateStr.substring(0, 10);
-            window.location.href = "{{ url_for('entries.new_entry') }}" + "?entry_date=" + clickedDate;
         },
 
         eventDidMount: function(info) {

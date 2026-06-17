@@ -1,60 +1,190 @@
 {% extends "base.html" %}
 
+{% block title %}Informes · TimeTracker{% endblock %}
+
 {% block content %}
-<h1 class="section-title mb-3">Informes</h1>
+{% set filters = filters|default({}) %}
+{% set activity_types = activity_types|default({}) %}
+{% set projects = projects|default([]) %}
+{% set categories = categories|default([]) %}
+{% set subcategories = subcategories|default([]) %}
+{% set drivers = drivers|default([]) %}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-heading-title">Informes</h1>
+        <p class="page-heading-subtitle">Totales y desglose de imputaciones.</p>
+    </div>
+</div>
+
+<div class="filter-panel p-4 mb-4">
+    <form method="get" action="{{ url_for('reports.reports_index') }}">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Periodo</label>
+                <select class="form-select" name="preset">
+                    <option value="today" {% if filters.preset == 'today' %}selected{% endif %}>Hoy</option>
+                    <option value="this_week" {% if filters.preset == 'this_week' %}selected{% endif %}>Esta semana</option>
+                    <option value="this_month" {% if filters.preset == 'this_month' %}selected{% endif %}>Este mes</option>
+                    <option value="last_month" {% if filters.preset == 'last_month' %}selected{% endif %}>Mes anterior</option>
+                    <option value="custom" {% if filters.preset == 'custom' %}selected{% endif %}>Rango personalizado</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Desde</label>
+                <input type="date" class="form-control" name="start_date" value="{{ filters.start_date }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Hasta</label>
+                <input type="date" class="form-control" name="end_date" value="{{ filters.end_date }}">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Tipo actividad</label>
+                <select class="form-select" name="activity_type">
+                    <option value="">Todas</option>
+                    {% for value, label in activity_types.items() %}
+                        <option value="{{ value }}" {% if filters.activity_type == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Proyecto</label>
+                <select class="form-select" name="project_id">
+                    <option value="">Todos</option>
+                    {% for project in projects %}
+                        <option value="{{ project.id }}" {% if filters.project_id == project.id|string %}selected{% endif %}>
+                            {{ project.code }} - {{ project.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Categoría</label>
+                <select class="form-select" name="category_id">
+                    <option value="">Todas</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if filters.category_id == category.id|string %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Subcategoría</label>
+                <select class="form-select" name="subcategory_id">
+                    <option value="">Todas</option>
+                    {% for subcategory in subcategories %}
+                        <option value="{{ subcategory.id }}" {% if filters.subcategory_id == subcategory.id|string %}selected{% endif %}>
+                            {{ subcategory.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Driver / tag</label>
+                <select class="form-select" name="driver_id">
+                    <option value="">Todos</option>
+                    {% for driver in drivers %}
+                        <option value="{{ driver.id }}" {% if filters.driver_id == driver.id|string %}selected{% endif %}>
+                            {{ driver.tag }} - {{ driver.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">ID solicitud</label>
+                <input type="text" class="form-control" name="request_id" value="{{ filters.request_id }}">
+            </div>
+
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100">Filtrar</button>
+            </div>
+
+            <div class="col-md-3">
+                <a href="{{ url_for('reports.reports_index') }}" class="btn btn-outline-secondary w-100">
+                    Limpiar
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
 
 <div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="page-card p-4">
-            <p class="muted-text mb-1">Total minutos</p>
-            <h2>{{ summary.total_minutes }}</h2>
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Registros</p>
+            <div class="metric-value">{{ summary.entries_count|default(0) }}</div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="page-card p-4">
-            <p class="muted-text mb-1">Total horas</p>
-            <h2>{{ summary.total_hours }}</h2>
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Minutos</p>
+            <div class="metric-value">{{ summary.total_minutes }}</div>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="page-card p-4">
-            <p class="muted-text mb-1">Bloques de 30 min</p>
-            <h2>{{ summary.total_blocks }}</h2>
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Horas</p>
+            <div class="metric-value">{{ summary.total_hours }}</div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="metric-card p-4">
+            <p class="metric-label mb-2">Bloques</p>
+            <div class="metric-value">{{ summary.total_blocks }}</div>
         </div>
     </div>
 </div>
 
 {% macro summary_table(title, data) %}
 <div class="page-card p-4 mb-4">
-    <h4>{{ title }}</h4>
+    <h4 class="section-title mb-3">{{ title }}</h4>
 
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>Elemento</th>
-                <th>Minutos</th>
-                <th>Horas</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for key, minutes in data.items() %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>{{ key }}</td>
-                    <td>{{ minutes }}</td>
-                    <td>{{ "%.2f"|format(minutes / 60) }}</td>
+                    <th>Elemento</th>
+                    <th>Minutos</th>
+                    <th>Horas</th>
                 </tr>
-            {% else %}
-                <tr>
-                    <td colspan="3">Sin datos.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for key, minutes in data.items() %}
+                    <tr>
+                        <td><strong>{{ key }}</strong></td>
+                        <td>{{ minutes }}</td>
+                        <td>{{ "%.2f"|format(minutes / 60) }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="3">
+                            <div class="empty-state my-2">
+                                Sin datos para este filtro.
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 {% endmacro %}
 
+{{ summary_table("Por tipo de actividad", summary.by_activity_type|default({})) }}
 {{ summary_table("Por proyecto", summary.by_project) }}
 {{ summary_table("Por categoría", summary.by_category) }}
 {{ summary_table("Por subcategoría", summary.by_subcategory) }}
