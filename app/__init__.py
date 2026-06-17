@@ -19,11 +19,13 @@ def create_app(config_class=Config):
     from app.routes.catalog_routes import catalog_bp
     from app.routes.report_routes import report_bp
     from app.routes.export_routes import export_bp
+    from app.routes.calendar_routes import calendar_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(entry_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(report_bp)
     app.register_blueprint(export_bp)
+    app.register_blueprint(calendar_bp)
 
     return app

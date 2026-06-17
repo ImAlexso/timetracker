@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="section-title mb-1">Calendario</h1>
+        <p class="muted-text mb-0">
+            Vista mensual, semanal y diaria de tus imputaciones.
+        </p>
+    </div>
+
+    <a href="{{ url_for('entries.new_entry') }}" class="btn btn-primary">
+        Nueva imputación
+    </a>
+</div>
+
+<div class="page-card p-4">
+    <div id="calendar"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const calendarEl = document.getElementById("calendar");
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: "dayGridMonth",
+        firstDay: 1,
+        height: "auto",
+        nowIndicator: true,
+        selectable: true,
+        navLinks: true,
+
+        headerToolbar: {
+            left: "prev,next today",
+            center: "title",
+            right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth"
+        },
+
+        buttonText: {
+            today: "Hoy",
+            month: "Mes",
+            week: "Semana",
+            day: "Día",
+            list: "Lista"
+        },
+
+        slotMinTime: "07:00:00",
+        slotMaxTime: "20:00:00",
+        slotDuration: "00:30:00",
+        allDaySlot: false,
+
+        events: "{{ url_for('calendar.calendar_events') }}",
+
+        eventClick: function(info) {
+            info.jsEvent.preventDefault();
+
+            if (info.event.url) {
+                window.location.href = info.event.url;
+            }
+        },
+
+        dateClick: function(info) {
+            const clickedDate = info.dateStr.substring(0, 10);
+            window.location.href = "{{ url_for('entries.new_entry') }}" + "?entry_date=" + clickedDate;
+        },
+
+        eventDidMount: function(info) {
+            const props = info.event.extendedProps;
+
+            const tooltip = [
+                props.project,
+                props.category + " / " + props.subcategory,
+                props.driver,
+                props.request_id ? "Solicitud: " + props.request_id : null,
+                props.request_title ? "Título: " + props.request_title : null,
+                props.description ? "Descripción: " + props.description : null
+            ].filter(Boolean).join("\n");
+
+            info.el.setAttribute("title", tooltip);
+        }
+    });
+
+    calendar.render();
+});
+</script>
+{% endblock %}

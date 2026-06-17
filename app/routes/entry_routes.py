@@ -70,10 +70,15 @@ def list_entries():
 
 @entry_bp.get("/new")
 def new_entry():
+    form_data = {}
+
+    if request.args.get("entry_date"):
+        form_data["entry_date"] = request.args.get("entry_date")
+
     return render_template(
         "entries/form.html",
         entry=None,
-        form_data={},
+        form_data=form_data,
         errors=[],
         **_catalog_context(),
     )

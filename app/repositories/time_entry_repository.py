@@ -14,6 +14,16 @@ def list_time_entries():
     )
 
 
+def list_time_entries_between(start_date, end_date):
+    return (
+        TimeEntry.query
+        .filter(TimeEntry.entry_date >= start_date)
+        .filter(TimeEntry.entry_date < end_date)
+        .order_by(TimeEntry.entry_date.asc(), TimeEntry.start_time.asc())
+        .all()
+    )
+
+
 def find_overlapping_entries(entry_date, start_time, end_time, ignore_entry_id=None):
     query = TimeEntry.query.filter(
         TimeEntry.entry_date == entry_date,
